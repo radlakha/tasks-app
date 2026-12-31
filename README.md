@@ -109,11 +109,45 @@ Provision the box, harden SSH (disable password auth), and land an interactive s
    t3 connect status            # T3 Connect tunnel status
    ```
 
-   **Acceptance check for Phase 1:** outbound 7844 is allowed and `t3 status` shows the box reachable from your laptop and phone. Sign in to the same T3 Connect account on the laptop (desktop app or `app.t3.codes`) and phone (T3 Code mobile app); the VPS environment appears automatically. Free T3 Connect links up to 3 host machines (phones/browsers don't count). If the tunnel drops, check `t3 connect status`, outbound TCP/UDP 7844, and clock sync.
+   **Acceptance check for Phase 1 — run these checks explicitly:**
+   1. On the VPS (over SSH), run `t3 status --json` and `t3 connect status`. Confirm the T3 Connect tunnel is up and the host is listed as reachable. If the tunnel is offline, confirm outbound TCP/UDP 7844 is allowed (`sudo ufw status verbose` should show `Default: outgoing Allow`, or explicit 7844 allow-out rules) and that automatic date/time is on (`timedatectl status`).
+   2. On your laptop, sign in to the same T3 Connect account in the T3 Code desktop app (or at `app.t3.codes`), open **Settings → Environments**, and confirm the VPS environment appears. Select it, start a thread, and run a harmless command such as `uname -a` to confirm the host answers.
+   3. On your phone, sign in to the same T3 Connect account in the T3 Code mobile app, confirm the VPS environment appears under **Settings → Environments**, and open a thread there as well.
 
-   Backup onboarding without signing in on the box: `t3 connect --for you@example.com` (use your verified T3 account email), save the printed code, and approve the matching code from the desktop app's T3 Connect notification.
+   Free T3 Connect links up to 3 host machines (phones and browsers don't count). If the environment doesn't appear on a device, compare the signed-in account on both sides, check `t3 connect status`, outbound TCP/UDP 7844, and clock sync (see T3 Code's T3 Connect troubleshooting guide).
 
-Hand off: open a thread against the VPS in T3 Code with **Full access** mode and let the agent run Phase 2 below as a reference. Note that Phase 2 adds your user to the `docker` group; because `systemd --user` is already running for the T3 service, the group takes effect only after `sudo loginctl terminate-user "$USER"`, a fresh SSH login, and `t3 service restart` (a plain reconnect is not enough).
+   **Backup onboarding — yes, run this on the VPS inside your SSH session, not on your laptop or phone:** `t3 connect --for you@example.com` (use your verified T3 account email) requests approval without signing in on the headless box. It prints a code — save it, then in the desktop app click the T3 Connect notification (or open account menu → **T3 Connect**), confirm the code matches, and select **Add machine**. The background service connects it automatically. `t3 up` in step 5 is also run on the VPS over SSH; it prints a sign-in link that you complete on any device.
+
+Hand off: open a thread against the VPS in T3 Code with **Full access** mode (composer → **Permissions**, or `mod+shift+a`), and paste this prompt:
+
+```text
+Set up the tasks-app dev environment on this VPS following Phase 2 of the
+"Dev environment on a VPS (headless Linux)" section in README.md, using the
+commands there as a reference. You have sudo for setup; first check
+`gh auth status` and confirm the active GitHub account is vakya-sutra (stop
+and ask me if it isn't).
+
+Install Docker Engine + Compose from Docker's official apt repo, add our user
+to the docker group, and tell me when to reconnect over SSH so the group and
+~/.config/environment.d PATH apply to the T3 service (restart it with
+`t3 service restart`). Then clone https://github.com/radlakha/tasks-app.git,
+run npm install, `npx supabase start` / `status`, create `.env.local` from the
+local status, and start `npm run dev`.
+
+Verify with `npm run test:e2e` (and `npm run test:e2e:regression` for an
+occasional DB-reset sanity run), stopping the local Supabase stack between
+runs to save RAM. Report the `test-results/` screenshots and
+`playwright-report/` result, and visually confirm the running app in a T3 Code
+streamed browser tab using `preview_*` tools so I can check it from my laptop
+or phone.
+
+You may push short-lived branches and open PRs (Vercel previews deploy
+automatically), but ask for my explicit approval before any hosted Supabase
+`db push`, tag/release, or production deploy. Never switch the active GitHub
+account.
+```
+
+Note that Phase 2 adds your user to the `docker` group; because `systemd --user` is already running for the T3 service, the group takes effect only after `sudo loginctl terminate-user "$USER"`, a fresh SSH login, and `t3 service restart` (a plain reconnect is not enough).
 
 ### Phase 2 — Setup reference (run by the T3 Code agent)
 
