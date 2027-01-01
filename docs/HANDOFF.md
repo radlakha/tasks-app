@@ -1,6 +1,6 @@
 # Handoff — dev environment moves to a VPS
 
-Date: 2026-12-31
+Date: 2027-01-01
 
 ## 1. What tasks-app is and its stack
 
@@ -25,8 +25,9 @@ tasks-app is a small task-tracking app: add, edit, complete, and archive tasks w
 - #7 — Email/password auth for the web (sign up, sign in, sign out).
 - #8 — Bearer-token auth for the HTTP API + `GET /api/me` (identity only; rows are not yet user-scoped).
 - Docs PRs: #1 (AGENTS.md Supabase exposure + pull-request workflow), #6 (release steps in AGENTS.md).
+- VPS setup docs: first version on `main`; #31 corrects it and moves it to `docs/VPS-SETUP.md`.
 
-**Open right now**: the VPS setup docs (README two-phase setup, this handoff) are the latest merges; PR #8 is merged and reviewed. Next work starts from a fresh short-lived branch off freshly-pulled `main`.
+**Open right now**: no feature work. Several Dependabot dependency PRs are waiting for review. Next step: run the VPS setup once #31 is merged. New work starts from a fresh short-lived branch off freshly-pulled `main`.
 
 ## 4. What's next
 
@@ -38,10 +39,19 @@ Planned slices, in rough order — each ships with its Playwright specs through 
 
 ## 5. Context of this handoff
 
-The developer's dev environment moves from the laptop to a headless Linux VPS (Hetzner CX23 `vakyas-factory` in Falkenstein, Ubuntu 24.04 x64 — the ARM CAX11 does not work for this setup) so it can run unattended with the laptop off. Access from laptop and phone is through **T3 Connect** (`t3 up` primary, `t3 connect --for <email>` backup), with T3 Code (`t3`) as the control/remote-access layer and OpenCode V2 (`@opencode/cli` + `opencode auth login`) as the coding-agent provider. The README section **"Dev environment on a VPS (headless Linux)"** is the setup reference and is split into two phases: **Phase 1 bootstrap** (by hand — normal user with key-only SSH, 2 GB swapfile, ufw denying inbound except SSH with outbound 7844 for `cloudflared`, system Node via NodeSource apt plus `~/.config/environment.d/50-path.conf`, Docker Engine + Compose with the user added to the `docker` group before the T3 service exists, `t3` CLI + one-time `sudo t3 browser setup`, OpenCode V2, git/gh + `gh auth login` as Vakya, `sudo loginctl enable-linger "$USER"`, `t3 up`, `t3 service install`, `t3 status` from laptop/phone, and a Hetzner snapshot) and **Phase 2** (executed by the T3 Code agent in Full access mode with sudo — clone + `npm install` + Playwright Chromium at the pinned version, `npx supabase start`/`status`/`stop`, `.env.local`, `npm run dev` on :3000 accessed via T3 Code streamed browser tabs with ufw still closed, `npm run test:e2e` + `test-results/`/`playwright-report/` and visual confirmation in a streamed browser tab, optional `t3 service protect`). Local Supabase runs on the box; nothing hosted changes. No env secrets travel from the laptop — `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` come from the box's own `npx supabase status`. PRs and Vercel previews are automatic; hosted Supabase pushes, tags/releases, and production deploys require explicit approval.
+Development moves from the laptop to an always-on server (Hetzner CX23 `vakyas-factory`, Ubuntu 24.04 x64), so agents can work while the laptop is off. T3 Code provides access from laptop and phone; OpenCode V2 is the coding agent.
+
+**Follow [VPS-SETUP.md](VPS-SETUP.md).** It is the only copy of the setup steps, so make corrections there.
+
+- **Phase 1** is done by hand over SSH and ends with a snapshot.
+- **Phase 2** is done by the agent on the server, using the prompt in the guide.
+
+Nothing hosted changes, and no secrets are copied from the laptop: the app's local settings are generated from the server's own Supabase.
 
 ## 6. Risks / ops notes
 
+- **The agent controls the whole VPS** (passwordless sudo and the `docker` group). Keep production secrets and unrelated projects off it.
+- **Docker bypasses `ufw`** — the Hetzner Cloud Firewall is what keeps the local database private. Never remove it or open app ports.
 - **GitHub identity must be Vakya** (`vakya-sutra`). Check `gh auth status` before any remote task; the laptop currently has both `vakya-sutra` and `radlakha` logged in, and the VPS account must be set up as Vakya as well. Never switch the active account yourself — stop and ask the developer.
 - **Hosted migrations require explicit approval** — never push to the hosted project automatically; un-pushing a hosted migration is messy. The developer reviews the feature on the local stack and the PR code before anything touches hosted.
 - **Manual table exposure** — automatic exposure is disabled on the hosted project; every new public table needed over the Data API has to be exposed by hand in the dashboard (and RLS is still off).
