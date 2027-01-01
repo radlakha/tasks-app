@@ -1,6 +1,6 @@
 # Handoff — dev environment moves to a VPS
 
-Date: 2026-09-29
+Date: 2026-12-31
 
 ## 1. What tasks-app is and its stack
 
@@ -26,7 +26,7 @@ tasks-app is a small task-tracking app: add, edit, complete, and archive tasks w
 - #8 — Bearer-token auth for the HTTP API + `GET /api/me` (identity only; rows are not yet user-scoped).
 - Docs PRs: #1 (AGENTS.md Supabase exposure + pull-request workflow), #6 (release steps in AGENTS.md).
 
-**Open right now**: none. `main` is at `4c7b8a0`; PR #8 is merged and reviewed. Next work starts from a fresh short-lived branch off freshly-pulled `main`.
+**Open right now**: the VPS setup docs (README two-phase setup, this handoff) are the latest merges; PR #8 is merged and reviewed. Next work starts from a fresh short-lived branch off freshly-pulled `main`.
 
 ## 4. What's next
 
@@ -38,7 +38,7 @@ Planned slices, in rough order — each ships with its Playwright specs through 
 
 ## 5. Context of this handoff
 
-The developer's dev environment moves from the laptop to a headless Linux VPS (Ubuntu; tentatively Hetzner CAX11, subject to prevailing rates and availability) so it can run unattended with the laptop off. Access from laptop and phone is through **T3 Connect** (`t3 up` primary, `t3 connect --for <email>` backup), with T3 Code (`t3`) as the control/remote-access layer and OpenCode V2 (`@opencode/cli` + `opencode auth login`) as the coding-agent provider. The README section **"Dev environment on a VPS (headless Linux)"** is the setup reference and is split into two phases: **Phase 1 bootstrap** (by hand — ufw denying inbound except SSH with outbound 7844 for `cloudflared`, system Node via NodeSource apt plus `~/.config/environment.d/50-path.conf`, `t3` CLI + one-time `sudo t3 browser setup` + Playwright Chromium, OpenCode V2, git/gh + `gh auth login` as Vakya, `sudo loginctl enable-linger "$USER"`, `t3 up`, `t3 service install`, and `t3 status` from laptop/phone) and **Phase 2** (executed by the T3 Code agent in Full access mode with sudo — Docker Engine + Compose from Docker's official apt repo with docker-group inheritance via `loginctl terminate-user "$USER"` + SSH reconnect + `t3 service restart`, clone + `npm install`, `npx supabase start`/`status`/`stop`, `.env.local`, `npm run dev` on :3000 accessed via T3 Code streamed browser tabs with ufw still closed, `npm run test:e2e` + `test-results/`/`playwright-report/` and visual confirmation in a streamed browser tab, optional `t3 service protect`). Local Supabase runs on the box; nothing hosted changes. No env secrets travel from the laptop — `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` come from the box's own `npx supabase status`. PRs and Vercel previews are automatic; hosted Supabase pushes, tags/releases, and production deploys require explicit approval.
+The developer's dev environment moves from the laptop to a headless Linux VPS (Hetzner CX23 `vakyas-factory` in Falkenstein, Ubuntu 24.04 x64 — the ARM CAX11 does not work for this setup) so it can run unattended with the laptop off. Access from laptop and phone is through **T3 Connect** (`t3 up` primary, `t3 connect --for <email>` backup), with T3 Code (`t3`) as the control/remote-access layer and OpenCode V2 (`@opencode/cli` + `opencode auth login`) as the coding-agent provider. The README section **"Dev environment on a VPS (headless Linux)"** is the setup reference and is split into two phases: **Phase 1 bootstrap** (by hand — normal user with key-only SSH, 2 GB swapfile, ufw denying inbound except SSH with outbound 7844 for `cloudflared`, system Node via NodeSource apt plus `~/.config/environment.d/50-path.conf`, Docker Engine + Compose with the user added to the `docker` group before the T3 service exists, `t3` CLI + one-time `sudo t3 browser setup`, OpenCode V2, git/gh + `gh auth login` as Vakya, `sudo loginctl enable-linger "$USER"`, `t3 up`, `t3 service install`, `t3 status` from laptop/phone, and a Hetzner snapshot) and **Phase 2** (executed by the T3 Code agent in Full access mode with sudo — clone + `npm install` + Playwright Chromium at the pinned version, `npx supabase start`/`status`/`stop`, `.env.local`, `npm run dev` on :3000 accessed via T3 Code streamed browser tabs with ufw still closed, `npm run test:e2e` + `test-results/`/`playwright-report/` and visual confirmation in a streamed browser tab, optional `t3 service protect`). Local Supabase runs on the box; nothing hosted changes. No env secrets travel from the laptop — `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` come from the box's own `npx supabase status`. PRs and Vercel previews are automatic; hosted Supabase pushes, tags/releases, and production deploys require explicit approval.
 
 ## 6. Risks / ops notes
 
